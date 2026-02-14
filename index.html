@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Periodic Table Standalone (Original Grid Style)</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 16px; background:#fafafa; color:#111; }
+    h2 { margin: 0 0 10px; }
+    .row { display:flex; gap:16px; flex-wrap:wrap; align-items:flex-start; }
+    .card { border:1px solid #ddd; border-radius:12px; padding:12px; background:#fff; }
+    .small { font-size: 12px; color:#444; }
+    label { display:block; margin: 8px 0 2px; font-size: 12px; color:#333; }
+    input[type="range"] { width: 260px; }
+    button { padding:8px 12px; border-radius:10px; border:1px solid #aaa; background:#f7f7f7; cursor:pointer; font-family: Arial; }
+    button:active { transform: translateY(1px); }
+    .btnRow { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+
+    .legendRow{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      align-items:center;
+      margin: 8px 0 10px;
+    }
+    .chip{
+      display:flex;
+      gap:8px;
+      align-items:center;
+      border:1px solid #e5e5e5;
+      border-radius:999px;
+      padding:6px 10px;
+      background:#fafafa;
+    }
+    .swatch{
+      width:14px; height:14px;
+      border-radius:4px;
+      border:1px solid rgba(0,0,0,0.18);
+    }
+
+    .ptableCard { width: 944px; }
+    .ptableWrap { overflow:auto; border:1px solid #eee; border-radius:12px; padding:10px; background:#fafafa; }
+    .ptable {
+      display:grid;
+      grid-template-columns: repeat(18, 44px);
+      grid-auto-rows: 44px;
+      gap: 4px;
+      align-items:stretch;
+      justify-content:start;
+      min-width: calc(18 * 44px);
+    }
+
+    .fGap {
+      grid-column: 1 / -1;
+      height: 14px;
+      background: transparent;
+      border: none;
+      pointer-events: none;
+    }
+
+    .cell {
+      border:1px solid rgba(0,0,0,0.12);
+      border-radius:10px;
+      background:#fff;
+      padding:5px 6px;
+      position:relative;
+      user-select:none;
+      box-sizing:border-box;
+      transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease, border-color 120ms ease;
+    }
+    .cell.empty { background:transparent; border:none; }
+
+    .cell:not(.empty):hover{
+      transform: translateY(-2px);
+      box-shadow: 0 10px 14px rgba(0,0,0,0.12);
+      border-color: rgba(0,0,0,0.22);
+      z-index: 5;
+    }
+
+    .z { position:absolute; top:5px; left:6px; font-size:10px; color:#111; opacity:0.78; }
+    .sym { position:absolute; left:0; right:0; top:14px; text-align:center; font-weight:800; font-size:14px; color:#111; }
+    .name { position:absolute; left:6px; right:6px; bottom:5px; text-align:center; font-size:9px; color:#111; opacity:0.72; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+    :root{
+      --s:#7FAFD4; /* blue */
+      --d:#F06292; /* pink */
+      --p:#9CCC65; /* green */
+      --f:#FFB74D; /* orange */
+
+      --rowGlow: rgba(0,0,0,0.12);
+      --rowBorder: rgba(0,0,0,0.98);
+      --rowBorderW: 3px;
+    }
+
+    .blk-s { background: color-mix(in srgb, var(--s) 60%, white); border-color: color-mix(in srgb, var(--s) 72%, rgba(0,0,0,0.12)); }
+    .blk-d { background: color-mix(in srgb, var(--d) 55%, white); border-color: color-mix(in srgb, var(--d) 72%, rgba(0,0,0,0.12)); }
+    .blk-f { background: color-mix(in srgb, var(--f) 62%, white); border-color: color-mix(in srgb, var(--f) 74%, rgba(0,0,0,0.12)); }
+    .blk-p { background: color-mix(in srgb, var(--p) 58%, white); border-color: color-mix(in srgb, var(--p) 72%, rgba(0,0,0,0.12)); }
+
+    .visited { filter: saturate(1.12) brightness(0.99); }
+
+    .active{
+      background:#ffffff !important;
+      border-color: rgba(0,0,0,0.62) !important;
+      transform: translateY(-4px) scale(1.05);
+      box-shadow:
+        0 12px 20px rgba(0,0,0,0.20),
+        0 0 0 3px rgba(0,0,0,0.10);
+      z-index: 6;
+    }
+
+    .rowMid {
+      box-shadow:
+        inset 0 0 0 9999px var(--rowGlow),
+        inset 0 var(--rowBorderW) 0 0 var(--rowBorder),
+        inset 0 calc(-1 * var(--rowBorderW)) 0 0 var(--rowBorder),
+        0 0 0 1px rgba(0,0,0,0.10);
+      z-index: 4;
+    }
+    .rowMid.rowLeft {
+      box-shadow:
+        inset 0 0 0 9999px var(--rowGlow),
+        inset 0 var(--rowBorderW) 0 0 var(--rowBorder),
+        inset 0 calc(-1 * var(--rowBorderW)) 0 0 var(--rowBorder),
+        inset var(--rowBorderW) 0 0 0 var(--rowBorder),
+        0 0 0 1px rgba(0,0,0,0.10);
+      z-index: 4;
+    }
+    .rowMid.rowRight {
+      box-shadow:
+        inset 0 0 0 9999px var(--rowGlow),
+        inset 0 var(--rowBorderW) 0 0 var(--rowBorder),
+        inset 0 calc(-1 * var(--rowBorderW)) 0 0 var(--rowBorder),
+        inset calc(-1 * var(--rowBorderW)) 0 0 0 var(--rowBorder),
+        0 0 0 1px rgba(0,0,0,0.10);
+      z-index: 4;
+    }
+    .rowMid.rowLeft.rowRight {
+      box-shadow:
+        inset 0 0 0 9999px var(--rowGlow),
+        inset 0 var(--rowBorderW) 0 0 var(--rowBorder),
+        inset 0 calc(-1 * var(--rowBorderW)) 0 0 var(--rowBorder),
+        inset var(--rowBorderW) 0 0 0 var(--rowBorder),
+        inset calc(-1 * var(--rowBorderW)) 0 0 0 var(--rowBorder),
+        0 0 0 1px rgba(0,0,0,0.10);
+      z-index: 4;
+    }
+  </style>
+</head>
+<body>
+  <h2>Periodic Table (Standalone)</h2>
+
+  <div class="row">
+    <div class="card ptableCard">
+      <div class="small" style="text-align:center; margin-bottom:8px;">
+        <b>Periodic table (original grid style)</b>
+      </div>
+
+      <div class="legendRow" aria-label="Block legend">
+        <div class="chip">
+          <span class="swatch" style="background:var(--s)"></span>
+          <span class="small"><b>s block</b> (alkali + alkaline earth; H and He are s-block)</span>
+        </div>
+        <div class="chip">
+          <span class="swatch" style="background:var(--d)"></span>
+          <span class="small"><b>d block</b> (transition metals)</span>
+        </div>
+        <div class="chip">
+          <span class="swatch" style="background:var(--f)"></span>
+          <span class="small"><b>f block</b> (lanthanides + actinides, inner transition metals)</span>
+        </div>
+        <div class="chip">
+          <span class="swatch" style="background:var(--p)"></span>
+          <span class="small"><b>p block</b> (main group; includes noble gases)</span>
+        </div>
+      </div>
+
+      <div class="ptableWrap">
+        <div class="ptable" id="ptable"></div>
+      </div>
+
+      <div class="btnRow">
+        <button id="play">Play</button>
+        <button id="pause">Pause</button>
+        <button id="step">Step</button>
+        <button id="reset">Reset</button>
+      </div>
+
+      <div style="margin-top:10px">
+        <label>Speed (elements per second)</label>
+        <input id="speed" type="range" min="0" max="25" step="1" value="2"/>
+        <div class="small" id="speedLabel"></div>
+        <div class="small" id="status" style="margin-top:10px"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const elements = [
+    null,
+    {z:1,s:"H",n:"Hydrogen"},{z:2,s:"He",n:"Helium"},
+    {z:3,s:"Li",n:"Lithium"},{z:4,s:"Be",n:"Beryllium"},{z:5,s:"B",n:"Boron"},{z:6,s:"C",n:"Carbon"},{z:7,s:"N",n:"Nitrogen"},{z:8,s:"O",n:"Oxygen"},{z:9,s:"F",n:"Fluorine"},{z:10,s:"Ne",n:"Neon"},
+    {z:11,s:"Na",n:"Sodium"},{z:12,s:"Mg",n:"Magnesium"},{z:13,s:"Al",n:"Aluminum"},{z:14,s:"Si",n:"Silicon"},{z:15,s:"P",n:"Phosphorus"},{z:16,s:"S",n:"Sulfur"},{z:17,s:"Cl",n:"Chlorine"},{z:18,s:"Ar",n:"Argon"},
+    {z:19,s:"K",n:"Potassium"},{z:20,s:"Ca",n:"Calcium"},{z:21,s:"Sc",n:"Scandium"},{z:22,s:"Ti",n:"Titanium"},{z:23,s:"V",n:"Vanadium"},{z:24,s:"Cr",n:"Chromium"},{z:25,s:"Mn",n:"Manganese"},{z:26,s:"Fe",n:"Iron"},{z:27,s:"Co",n:"Cobalt"},{z:28,s:"Ni",n:"Nickel"},{z:29,s:"Cu",n:"Copper"},{z:30,s:"Zn",n:"Zinc"},
+    {z:31,s:"Ga",n:"Gallium"},{z:32,s:"Ge",n:"Germanium"},{z:33,s:"As",n:"Arsenic"},{z:34,s:"Se",n:"Selenium"},{z:35,s:"Br",n:"Bromine"},{z:36,s:"Kr",n:"Krypton"},
+    {z:37,s:"Rb",n:"Rubidium"},{z:38,s:"Sr",n:"Strontium"},{z:39,s:"Y",n:"Yttrium"},{z:40,s:"Zr",n:"Zirconium"},{z:41,s:"Nb",n:"Niobium"},{z:42,s:"Mo",n:"Molybdenum"},{z:43,s:"Tc",n:"Technetium"},{z:44,s:"Ru",n:"Ruthenium"},{z:45,s:"Rh",n:"Rhodium"},{z:46,s:"Pd",n:"Palladium"},{z:47,s:"Ag",n:"Silver"},{z:48,s:"Cd",n:"Cadmium"},
+    {z:49,s:"In",n:"Indium"},{z:50,s:"Sn",n:"Tin"},{z:51,s:"Sb",n:"Antimony"},{z:52,s:"Te",n:"Tellurium"},{z:53,s:"I",n:"Iodine"},{z:54,s:"Xe",n:"Xenon"},
+    {z:55,s:"Cs",n:"Cesium"},{z:56,s:"Ba",n:"Barium"},
+    {z:57,s:"La",n:"Lanthanum"},{z:58,s:"Ce",n:"Cerium"},{z:59,s:"Pr",n:"Praseodymium"},{z:60,s:"Nd",n:"Neodymium"},{z:61,s:"Pm",n:"Promethium"},{z:62,s:"Sm",n:"Samarium"},{z:63,s:"Eu",n:"Europium"},{z:64,s:"Gd",n:"Gadolinium"},{z:65,s:"Tb",n:"Terbium"},{z:66,s:"Dy",n:"Dysprosium"},{z:67,s:"Ho",n:"Holmium"},{z:68,s:"Er",n:"Erbium"},{z:69,s:"Tm",n:"Thulium"},{z:70,s:"Yb",n:"Ytterbium"},{z:71,s:"Lu",n:"Lutetium"},
+    {z:72,s:"Hf",n:"Hafnium"},{z:73,s:"Ta",n:"Tantalum"},{z:74,s:"W",n:"Tungsten"},{z:75,s:"Re",n:"Rhenium"},{z:76,s:"Os",n:"Osmium"},{z:77,s:"Ir",n:"Iridium"},{z:78,s:"Pt",n:"Platinum"},{z:79,s:"Au",n:"Gold"},{z:80,s:"Hg",n:"Mercury"},{z:81,s:"Tl",n:"Thallium"},{z:82,s:"Pb",n:"Lead"},{z:83,s:"Bi",n:"Bismuth"},{z:84,s:"Po",n:"Polonium"},{z:85,s:"At",n:"Astatine"},{z:86,s:"Rn",n:"Radon"},
+    {z:87,s:"Fr",n:"Francium"},{z:88,s:"Ra",n:"Radium"},
+    {z:89,s:"Ac",n:"Actinium"},{z:90,s:"Th",n:"Thorium"},{z:91,s:"Pa",n:"Protactinium"},{z:92,s:"U",n:"Uranium"},{z:93,s:"Np",n:"Neptunium"},{z:94,s:"Pu",n:"Plutonium"},{z:95,s:"Am",n:"Americium"},{z:96,s:"Cm",n:"Curium"},{z:97,s:"Bk",n:"Berkelium"},{z:98,s:"Cf",n:"Californium"},{z:99,s:"Es",n:"Einsteinium"},{z:100,s:"Fm",n:"Fermium"},{z:101,s:"Md",n:"Mendelevium"},{z:102,s:"No",n:"Nobelium"},{z:103,s:"Lr",n:"Lawrencium"},
+    {z:104,s:"Rf",n:"Rutherfordium"},{z:105,s:"Db",n:"Dubnium"},{z:106,s:"Sg",n:"Seaborgium"},{z:107,s:"Bh",n:"Bohrium"},{z:108,s:"Hs",n:"Hassium"},{z:109,s:"Mt",n:"Meitnerium"},{z:110,s:"Ds",n:"Darmstadtium"},{z:111,s:"Rg",n:"Roentgenium"},{z:112,s:"Cn",n:"Copernicium"},{z:113,s:"Nh",n:"Nihonium"},{z:114,s:"Fl",n:"Flerovium"},{z:115,s:"Mc",n:"Moscovium"},{z:116,s:"Lv",n:"Livermorium"},{z:117,s:"Ts",n:"Tennessine"},{z:118,s:"Og",n:"Oganesson"}
+  ];
+
+  const mainRows = [
+    [ 1, null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null, 2 ],
+    [ 3, 4, null,null,null,null,null,null,null,null,null,null, 5, 6, 7, 8, 9, 10 ],
+    [ 11, 12, null,null,null,null,null,null,null,null,null,null, 13,14,15,16,17,18 ],
+    [ 19, 20, 21,22,23,24,25,26,27,28,29,30, 31,32,33,34,35,36 ],
+    [ 37, 38, 39,40,41,42,43,44,45,46,47,48, 49,50,51,52,53,54 ],
+    [ 55, 56, null,72,73,74,75,76,77,78,79,80, 81,82,83,84,85,86 ],
+    [ 87, 88, null,104,105,106,107,108,109,110,111,112, 113,114,115,116,117,118 ]
+  ];
+
+  const lnRow = [ null,null,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,null ];
+  const anRow = [ null,null,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,null ];
+
+  const periodEnds = new Set([2,10,18,36,54,86,118]);
+
+  function periodOfZ(z){
+    if (z <= 2) return 1;
+    if (z <= 10) return 2;
+    if (z <= 18) return 3;
+    if (z <= 36) return 4;
+    if (z <= 54) return 5;
+    if (z <= 86) return 6;
+    return 7;
+  }
+
+  function blockForCell(z, colIndex, section){
+    if (!z) return "p";
+    if (z === 57 || z === 89) return "d"; // La and Ac pink
+    if (section === "f") return "f";
+    const group = colIndex + 1;
+    if (z === 2) return "s";
+    if (group <= 2) return "s";
+    if (group >= 3 && group <= 12) return "d";
+    return "p";
+  }
+
+  function cssBlockClass(letter){
+    if (letter === "s") return "blk-s";
+    if (letter === "d") return "blk-d";
+    if (letter === "f") return "blk-f";
+    return "blk-p";
+  }
+
+  const ptable = document.getElementById("ptable");
+  const cellByZ = new Map();
+  const rowNodesByPeriod = new Map();
+
+  function registerRowNode(period, node){
+    if (!rowNodesByPeriod.has(period)) rowNodesByPeriod.set(period, []);
+    rowNodesByPeriod.get(period).push(node);
+  }
+
+  function makeCell(z, blockLetter){
+    const cell = document.createElement("div");
+    if (!z){
+      cell.className = "cell empty";
+      return cell;
+    }
+    const e = elements[z];
+    cell.className = "cell " + cssBlockClass(blockLetter);
+    cell.innerHTML = `<div class="z">${z}</div><div class="sym">${e.s}</div><div class="name">${e.n}</div>`;
+    cellByZ.set(z, cell);
+    registerRowNode(periodOfZ(z), cell);
+    return cell;
+  }
+
+  function buildPeriodicTable(){
+    ptable.innerHTML = "";
+    cellByZ.clear();
+    rowNodesByPeriod.clear();
+
+    for (let r = 0; r < mainRows.length; r++){
+      for (let c = 0; c < 18; c++){
+        const z = mainRows[r][c] ?? null;
+        const block = blockForCell(z, c, "main");
+        ptable.appendChild(makeCell(z, block));
+      }
+    }
+
+    const gap = document.createElement("div");
+    gap.className = "fGap";
+    ptable.appendChild(gap);
+
+    for (let c = 0; c < 18; c++){
+      const z = lnRow[c] ?? null;
+      const block = blockForCell(z, c, "f");
+      const cell = makeCell(z, block);
+      if (z) registerRowNode(6, cell);
+      ptable.appendChild(cell);
+    }
+
+    for (let c = 0; c < 18; c++){
+      const z = anRow[c] ?? null;
+      const block = blockForCell(z, c, "f");
+      const cell = makeCell(z, block);
+      if (z) registerRowNode(7, cell);
+      ptable.appendChild(cell);
+    }
+  }
+
+  function clearRowOutline(p){
+    const nodes = rowNodesByPeriod.get(p) || [];
+    for (const n of nodes){
+      n.classList.remove("rowMid","rowLeft","rowRight");
+      if (!n.classList.contains("active")) n.style.zIndex = "";
+    }
+  }
+
+  function applyRowOutline(p){
+    const nodes = rowNodesByPeriod.get(p) || [];
+    if (!nodes.length) return;
+
+    for (const n of nodes){
+      if (!n.classList.contains("active")) n.style.zIndex = "4";
+    }
+
+    nodes.forEach(n => n.classList.add("rowMid"));
+    nodes[0].classList.add("rowLeft");
+    nodes[nodes.length - 1].classList.add("rowRight");
+  }
+
+  function updateHighlight(currentZ, emphasize){
+    for (let p = 1; p <= 7; p++) clearRowOutline(p);
+
+    cellByZ.forEach((cell, z) => {
+      cell.classList.toggle("visited", z <= currentZ && currentZ > 0);
+
+      if (emphasize && z === currentZ){
+        cell.classList.add("active");
+        cell.style.zIndex = "6";
+      } else {
+        cell.classList.remove("active");
+        if (!cell.classList.contains("rowMid")) cell.style.zIndex = "";
+      }
+    });
+
+    if (emphasize && currentZ >= 1){
+      applyRowOutline(periodOfZ(currentZ));
+    }
+  }
+
+  const btnPlay = document.getElementById("play");
+  const btnPause = document.getElementById("pause");
+  const btnStep = document.getElementById("step");
+  const btnReset = document.getElementById("reset");
+
+  const elSpeed = document.getElementById("speed");
+  const speedLabel = document.getElementById("speedLabel");
+  const statusEl = document.getElementById("status");
+
+  let running = false;
+  let currentZ = 0;
+  let accumulator = 0;
+  let lastNow = performance.now();
+
+  // period pause (1s at period boundaries)
+  let pauseUntilMs = 0;
+
+  // end pause (3s at the very end before clearing emphasis)
+  let endClearDueMs = 0;
+
+  function refreshSpeedLabel(){
+    const v = parseFloat(elSpeed.value);
+    speedLabel.textContent = `Speed: ${Number.isFinite(v) ? v.toFixed(0) : "0"} elements/sec`;
+  }
+
+  function setStatus(){
+    if (currentZ < 1){
+      statusEl.innerHTML = "<b>Status:</b> Ready. Press Play to add elements from Hydrogen onward.";
+      return;
+    }
+    const e = elements[currentZ];
+    statusEl.innerHTML = `<b>Status: ${e.n} (${e.s}), Period ${periodOfZ(currentZ)}.</b>`;
+  }
+
+  function scheduleEndClear(nowMs){
+    endClearDueMs = nowMs + 3000; // 3 seconds at very end
+    pauseUntilMs = 0;
+    running = false; // stop playback immediately
+  }
+
+  function maybeDoEndClear(nowMs){
+    if (!endClearDueMs) return false;
+    if (nowMs < endClearDueMs) return true;
+
+    // Clear emphasis but keep visited, not a full reset
+    endClearDueMs = 0;
+    updateHighlight(118, false);
+    return false;
+  }
+
+  function advanceOne(nowMs){
+    if (currentZ >= 118) return;
+
+    currentZ += 1;
+    updateHighlight(currentZ, true);
+    setStatus();
+
+    if (periodEnds.has(currentZ) && currentZ !== 118){
+      pauseUntilMs = Math.max(pauseUntilMs, nowMs + 1000);
+    }
+
+    if (currentZ === 118){
+      scheduleEndClear(nowMs);
+    }
+  }
+
+  function resetAll(){
+    running = false;
+    currentZ = 0;
+    accumulator = 0;
+    pauseUntilMs = 0;
+    endClearDueMs = 0;
+    updateHighlight(0, false);
+    setStatus();
+  }
+
+  btnPlay.onclick = () => { running = true; };
+  btnPause.onclick = () => { running = false; };
+  btnStep.onclick = () => {
+    running = false;
+    pauseUntilMs = 0;
+    endClearDueMs = 0;
+    advanceOne(performance.now());
+  };
+  btnReset.onclick = () => { resetAll(); };
+
+  elSpeed.addEventListener("input", refreshSpeedLabel);
+
+  function loop(now){
+    requestAnimationFrame(loop);
+
+    // Handle the 3-second end pause then clear
+    if (maybeDoEndClear(now)) return;
+
+    const dt = Math.max(0, Math.min((now - lastNow) / 1000, 0.05));
+    lastNow = now;
+
+    if (!running) return;
+
+    if (pauseUntilMs && now < pauseUntilMs) return;
+
+    const rateRaw = parseFloat(elSpeed.value);
+    const rate = Math.max(0, Math.min(Number.isFinite(rateRaw) ? rateRaw : 0, 50));
+    if (rate === 0) return;
+
+    accumulator += dt;
+    const stepDt = 1 / rate;
+
+    while (accumulator >= stepDt && currentZ < 118){
+      accumulator -= stepDt;
+      advanceOne(now);
+      if (!running) break;                 // finished (end pause scheduled)
+      if (pauseUntilMs && now < pauseUntilMs) break;
+    }
+  }
+
+  buildPeriodicTable();
+  refreshSpeedLabel();
+  resetAll();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
